@@ -7,7 +7,7 @@ Minimal prayer times widget for the Vivaldi Start Page. Calculates times offline
 1. Open the Vivaldi Start Page and click **+ Widget** > **Webpage**.
 2. Enter the URL:
    ```
-   https://<username>.github.io/<repo>/
+   https://starfriedtree.github.io/salah-times-widget/
    ```
 3. Resize the widget to roughly 460 × 165 px.
 
