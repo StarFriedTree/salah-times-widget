@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    min-height: 165px;
+    background: linear-gradient(135deg, #1a2147 0%, #2b2f63 100%) !important;
+    color: #ffffff;
+    overflow: hidden;
+  }
+  body {
+    padding: 8px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+  }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .title { font-size: 16px; font-weight: 500; color: #ffffff; }
+  .subtitle { font-size: 12px; color: rgba(255, 255, 255, 0.8); margin-top: 2px; display: flex; align-items: center; gap: 4px; }
+  .loc-btn {
+    background: none;
+    border: none;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.45);
+    color: #ffffff;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 0 1px;
+    text-shadow: inherit;
+  }
+  .loc-btn:hover { border-bottom-color: #ffffff; }
+  .toggle {
+    display: flex;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 6px;
+    padding: 2px;
+    flex-shrink: 0;
+  }
+  .toggle button {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 11px;
+    padding: 3px 9px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.15s ease;
+  }
+  .toggle button.active {
+    background: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    text-align: center;
+  }
+  .card {
+    padding: 9px 2px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+  }
+  .card.active {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+  .name { font-size: 11.5px; color: rgba(255, 255, 255, 0.78); margin-bottom: 4px; }
+  .time { font-size: 12.5px; color: #ffffff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .card.active .name, .card.active .time { font-weight: 600; color: #ffffff; }
+  .footer { font-size: 10.5px; color: rgba(255, 255, 255, 0.65); }
+
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(18, 20, 26, 0.94);
+    backdrop-filter: blur(8px);
+    padding: 12px 14px;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 10;
+  }
+  .modal.open { display: flex; }
+  .modal-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .form-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr 0.7fr; gap: 6px; }
+  .field label { display: block; font-size: 10px; color: rgba(255, 255, 255, 0.65); margin-bottom: 2px; }
+  .field input {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 5px;
+    color: #ffffff;
+    font-size: 11.5px;
+    padding: 4px 6px;
+    outline: none;
+  }
+  .field input:focus { border-color: rgba(255, 255, 255, 0.55); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+  .btn {
+    border: none;
+    border-radius: 5px;
+    font-size: 11px;
+    padding: 4px 10px;
+    cursor: pointer;
+  }
+  .btn-cancel { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+  .btn-save { background: #ffffff; color: #171717; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="title">Islamic prayer times</div>
+      <div class="subtitle">
+        <button class="loc-btn" id="loc-trigger" title="Click to change city & coordinates" onclick="openModal()">Lahore</button>
+        <span id="date-text"></span>
+      </div>
+    </div>
+    <div class="toggle">
+      <button id="btn-hanafi" onclick="setSchool(2)">Hanafi</button>
+      <button id="btn-shafi" onclick="setSchool(1)">Shafi</button>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="footer" id="footer-text">Based on: University of Islamic Sciences, Karachi · GMT+05:00</div>
+
+  <div class="modal" id="loc-modal">
+    <div>
+      <div class="modal-title">Change Location</div>
+      <div class="form-row">
+        <div class="field">
+          <label>City Name</label>
+          <input type="text" id="in-city" placeholder="Lahore">
+        </div>
+        <div class="field">
+          <label>Latitude</label>
+          <input type="number" step="any" id="in-lat" placeholder="31.5204">
+        </div>
+        <div class="field">
+          <label>Longitude</label>
+          <input type="number" step="any" id="in-lng" placeholder="74.3587">
+        </div>
+        <div class="field">
+          <label>UTC</label>
+          <input type="number" step="0.5" id="in-tz" placeholder="5">
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-save" onclick="saveLocation()">Save</button>
+    </div>
+  </div>
+
+<script>
+  const FAJR_ANGLE = 18;
+  const ISHA_ANGLE = 18;
+
+  const defaultLoc = { city: 'Lahore', lat: 31.5204, lng: 74.3587, tz: 5 };
+  let loc = JSON.parse(localStorage.getItem('prayerLoc') || 'null') || defaultLoc;
+  let asrFactor = Number(localStorage.getItem('asrFactor') ?? 2);
+
+  const rad = d => (d * Math.PI) / 180;
+  const deg = r => (r * 180) / Math.PI;
+  const fix = (a, b) => { a -= b * Math.floor(a / b); return a < 0 ? a + b : a; };
+
+  function julianDate(year, month, day) {
+    if (month <= 2) { year -= 1; month += 12; }
+    const A = Math.floor(year / 100);
+    const B = 2 - A + Math.floor(A / 4);
+    return Math.floor(365.25 * (year + 4716)) + Math.floor(30.6001 * (month + 1)) + day + B - 1524.5;
+  }
+
+  function sunPosition(jd) {
+    const D = jd - 2451545.0;
+    const g = fix(357.529 + 0.98560028 * D, 360);
+    const q = fix(280.459 + 0.98564736 * D, 360);
+    const L = fix(q + 1.915 * Math.sin(rad(g)) + 0.020 * Math.sin(rad(2 * g)), 360);
+    const e = 23.439 - 0.00000036 * D;
+    const RA = deg(Math.atan2(Math.cos(rad(e)) * Math.sin(rad(L)), Math.cos(rad(L)))) / 15;
+    const decl = deg(Math.asin(Math.sin(rad(e)) * Math.sin(rad(L))));
+    const eqTime = q / 15 - fix(RA, 24);
+    return { decl, eqTime };
+  }
+
+  function hourAngle(angle, decl) {
+    const num = -Math.sin(rad(angle)) - Math.sin(rad(loc.lat)) * Math.sin(rad(decl));
+    const den = Math.cos(rad(loc.lat)) * Math.cos(rad(decl));
+    const cosH = Math.min(1, Math.max(-1, num / den));
+    return deg(Math.acos(cosH)) / 15;
+  }
+
+  function calculateTimes(date) {
+    const jd = julianDate(date.getFullYear(), date.getMonth() + 1, date.getDate()) - loc.lng / (15 * 24);
+    const { decl, eqTime } = sunPosition(jd);
+    const dhuhr = 12 + loc.tz - loc.lng / 15 - eqTime;
+
+    const sunrise = dhuhr - hourAngle(0.833, decl);
+    const maghrib = dhuhr + hourAngle(0.833, decl);
+    const fajr = dhuhr - hourAngle(FAJR_ANGLE, decl);
+    const isha = dhuhr + hourAngle(ISHA_ANGLE, decl);
+
+    const asrAngle = -deg(Math.atan(1 / (asrFactor + Math.tan(rad(Math.abs(loc.lat - decl))))));
+    const asr = dhuhr + hourAngle(asrAngle, decl);
+
+    return [
+      ['Fajr', fajr],
+      ['Sunrise', sunrise],
+      ['Dhuhr', dhuhr],
+      ['Asr', asr],
+      ['Maghrib', maghrib],
+      ['Isha', isha]
+    ];
+  }
+
+  function format24h(hours) {
+    const totalMins = Math.round(fix(hours, 24) * 60);
+    const h = Math.floor(totalMins / 60) % 24;
+    const m = totalMins % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+
+  function formatTz(tz) {
+    const sign = tz >= 0 ? '+' : '-';
+    const abs = Math.abs(tz);
+    const h = String(Math.floor(abs)).padStart(2, '0');
+    const m = String(Math.round((abs % 1) * 60)).padStart(2, '0');
+    return `GMT${sign}${h}:${m}`;
+  }
+
+  function render() {
+    document.getElementById('btn-hanafi').classList.toggle('active', asrFactor === 2);
+    document.getElementById('btn-shafi').classList.toggle('active', asrFactor === 1);
+
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    document.getElementById('loc-trigger').textContent = loc.city;
+    document.getElementById('date-text').textContent = `· ${dateStr}`;
+    document.getElementById('footer-text').textContent =
+      `Based on: University of Islamic Sciences, Karachi · ${formatTz(loc.tz)}`;
+
+    const times = calculateTimes(now);
+    const nowHours = (((now.getUTCHours() + now.getUTCMinutes() / 60 + loc.tz) % 24) + 24) % 24;
+
+    let activeIdx = nowHours < times[0][1] ? 5 : 0;
+    for (let i = 0; i < times.length; i++) {
+      if (nowHours >= times[i][1]) activeIdx = i;
+    }
+
+    document.getElementById('grid').innerHTML = times.map(([name, hrs], i) => `
+      <div class="card ${i === activeIdx ? 'active' : ''}">
+        <div class="name">${name}</div>
+        <div class="time">${format24h(hrs)}</div>
+      </div>
+    `).join('');
+  }
+
+  function setSchool(factor) {
+    asrFactor = factor;
+    localStorage.setItem('asrFactor', factor);
+    render();
+  }
+
+  function openModal() {
+    document.getElementById('in-city').value = loc.city;
+    document.getElementById('in-lat').value = loc.lat;
+    document.getElementById('in-lng').value = loc.lng;
+    document.getElementById('in-tz').value = loc.tz;
+    document.getElementById('loc-modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('loc-modal').classList.remove('open');
+  }
+
+  function saveLocation() {
+    const city = document.getElementById('in-city').value.trim() || 'Custom';
+    const lat = parseFloat(document.getElementById('in-lat').value);
+    const lng = parseFloat(document.getElementById('in-lng').value);
+    const tz = parseFloat(document.getElementById('in-tz').value);
+
+    if (!isNaN(lat) && !isNaN(lng) && !isNaN(tz)) {
+      loc = { city, lat, lng, tz };
+      localStorage.setItem('prayerLoc', JSON.stringify(loc));
+      render();
+    }
+    closeModal();
+  }
+
+  render();
+  setInterval(render, 60000);
+</script>
+</body>
+</html>
